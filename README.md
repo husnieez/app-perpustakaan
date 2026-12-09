@@ -1,58 +1,137 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Perpustakaan Digital Kampus
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web manajemen perpustakaan modern berbasis **Laravel 12** yang dilengkapi dengan autentikasi multi-role (Admin & Petugas), katalog buku, keanggotaan mahasiswa, manajemen peminjaman buku multi-item, antarmuka laporan, serta arsitektur **REST API** lengkap yang dikonsumsi secara internal menggunakan **Laravel HTTP Client**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. **Autentikasi & Autorisasi Multi-Role**:
+   - Role **Admin**: Memiliki hak penuh atas seluruh data (Buku, Anggota, Peminjaman, dan Master Kategori).
+   - Role **Petugas**: Mengelola transaksi peminjaman, pengembalian, dan katalog buku/anggota.
+   - Proteksi sesi via middleware `auth` dan middleware kustom `CheckAdminRole`.
+2. **Dashboard Statistik**:
+   - Menampilkan kartu ringkasan *Total Buku*, *Total Anggota*, dan *Peminjaman Aktif*.
+   - Data dikonsumsi secara dinamis dari endpoint `GET /api/stats` dengan mekanisme *fault tolerance* (`try/catch ConnectionException`).
+3. **Katalog Buku & Kategori**:
+   - Pencarian buku berdasarkan judul dan filter kategori.
+   - Paginasi kustom yang rapi dan konsisten tanpa ketergantungan framework CSS eksternal.
+4. **Data Anggota Mahasiswa**:
+   - Data realistis bergaya lokal Indonesia, lengkap dengan NIM dan email domain kampus `@pens.ac.id`.
+5. **Transaksi Peminjaman Multi-Buku**:
+   - Satu transaksi peminjaman dapat meminjam lebih dari satu buku sekaligus (relasi `loans` dan `loan_items`).
+   - Pencatatan otomatis nama petugas penanggung jawab berdasarkan sesi login.
+   - Fitur pengembalian buku sekali klik dengan pencatatan tanggal otomatis.
+6. **Laporan Konsumsi API**:
+   - Halaman `/loans/report` mengonsumsi data dari endpoint `GET /api/loans` dan memetakan metadata pagination API ke tampilan Blade.
+7. **REST API Lengkap (11 Endpoint)**:
+   - Dedicated API Controller (`app/Http/Controllers/Api/`) dan API Resource (`BookResource`, `MemberResource`, `LoanResource`) dengan format respons JSON standar industri.
+   - Dokumentasi lengkap tersedia di [`API.md`](./API.md).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Prasyarat Sistem
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **PHP** >= 8.2 (ekstensi `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `zip`)
+- **Composer** >= 2.x
+- **MySQL** / **MariaDB** (melalui Laragon, XAMPP, atau instalasi mandiri)
+- Web Browser modern & **Postman** (untuk pengujian API)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Panduan Instalasi & Menjalankan Project
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+### 1. Clone Repository
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/husnieez/app-perpustakaan.git
+cd app-perpustakaan
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Install Dependensi PHP
+```bash
+composer install
+```
 
-## Contributing
+### 3. Konfigurasi Environment (`.env`)
+Salin file `.env.example` menjadi `.env`:
+```bash
+cp .env.example .env
+```
+*(Di Windows PowerShell: `copy .env.example .env`)*
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Buka file `.env`, sesuaikan pengaturan koneksi database dan pastikan variabel `INTERNAL_API_URL` sudah terdefinisi:
+```env
+APP_NAME=Laravel
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost:8000
 
-## Code of Conduct
+# Wajib: Port instance kedua server untuk konsumsi API internal
+INTERNAL_API_URL=http://127.0.0.1:8011
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_FAKER_LOCALE=id_ID
 
-## Security Vulnerabilities
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_perpustakaan
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 4. Generate Application Key
+```bash
+php artisan key:generate
+```
 
-## License
+### 5. Buat Database & Jalankan Migrasi + Seeder
+Buat database baru bernama `db_perpustakaan` di phpMyAdmin / MySQL, kemudian jalankan migrasi beserta seluruh seeder:
+```bash
+php artisan migrate:fresh --seed
+```
+Perintah ini akan membuat seluruh tabel dan mengisi data dummy realistis:
+- 3 akun pengguna (1 Admin, 2 Petugas)
+- 5 kategori buku baku
+- 20 buku dengan judul kurasi Indonesia
+- 15 data anggota mahasiswa
+- 10 transaksi peminjaman beserta rincian item buku
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Menjalankan Dual-Instance Server (Wajib)
+
+Built-in web server PHP (`php artisan serve`) bersifat *single-threaded* (hanya memproses satu request pada satu waktu). Karena halaman **Dashboard** (`/`) dan **Laporan** (`/loans/report`) memanggil endpoint API aplikasi ini sendiri via HTTP (`Http::get()`), pemanggilan balik ke port yang sama akan menyebabkan **deadlock** (server saling menunggu hingga timeout).
+
+Oleh karena itu, buka **dua terminal terpisah**:
+
+### Terminal 1 - Web Server Utama (Akses Browser)
+```bash
+php artisan serve --port=8000
+```
+Akses aplikasi melalui browser: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+### Terminal 2 - Server API Internal (Melayani Panggilan `Http::get()`)
+```bash
+php artisan serve --port=8011
+```
+Server ini khusus menerima panggilan request dari `DashboardController` dan `LoanController@report`.
+
+---
+
+## Akun Login Default Demo
+
+| Nama Pengguna | Email | Password | Role | Hak Akses |
+|---|---|---|---|---|
+| Bambang Sutrisno | `admin@pens.ac.id` | `password` | `admin` | Akses penuh (termasuk kelola Kategori) |
+| Siti Rahmawati | `petugas1@pens.ac.id` | `password` | `petugas` | Transaksi Buku, Anggota, & Peminjaman |
+| Ahmad Fauzi | `petugas2@pens.ac.id` | `password` | `petugas` | Transaksi Buku, Anggota, & Peminjaman |
+
+---
+
+## Dokumentasi & Panduan Lainnya
+
+- **[API.md](./API.md)**: Dokumentasi lengkap 11 endpoint REST API, parameter query, contoh request body, dan respons JSON aktual.
+- **[DEMO.md](./DEMO.md)**: Skenario demo terstruktur untuk persiapan presentasi / evaluasi UAS.
